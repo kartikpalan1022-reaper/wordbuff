@@ -1,4 +1,4 @@
-/* Wordbuff. Its own look: warm paper and ink, violet "set" tiles on a ledge, apricot "loose"
+/* Wordbuff. Its own look: mint paper and ink, emerald "set" tiles on a ledge, amber "loose"
    tiles with stripes, pale "out" tiles sunk flat. Every mark also carries a shape (a solid
    diamond, a dotted diamond, nothing), so colour is never the only cue. The colours live in
    src/brand.ts. */
@@ -43,6 +43,11 @@ body {
 }
 
 body {
+  background:
+    radial-gradient(1100px 560px at 8% -8%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 62%),
+    radial-gradient(900px 520px at 100% 0%, color-mix(in oklab, var(--loose) 13%, transparent), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   overscroll-behavior: none;
 }
 
@@ -114,6 +119,7 @@ button {
   text-transform: uppercase;
   color: var(--text);
   user-select: none;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.16s var(--ease);
 }
 
 .tile[data-state='typed'] {
@@ -129,7 +135,7 @@ button {
 }
 
 .tile[data-mark='set'] {
-  background: var(--set);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--set) 86%, #ffffff), var(--set));
   color: var(--set-ink);
   box-shadow: 0 var(--ledge) 0 var(--set-ledge);
 }
@@ -238,6 +244,14 @@ button {
   animation-delay: calc(var(--i) * 45ms);
 }
 
+.lockup.big .lockup-tile[data-mark='set']:first-child {
+  background: linear-gradient(160deg, var(--set), color-mix(in oklab, var(--brand) 55%, #ffffff));
+}
+
+.lockup.big .lockup-tile[data-mark='loose']:last-child {
+  background: repeating-linear-gradient(135deg, var(--loose) 0 6px, var(--loose-stripe) 6px 11px);
+}
+
 .lockup-tile::after {
   display: none;
 }
@@ -267,7 +281,19 @@ button {
   font-weight: 600;
   font-size: 15px;
   box-shadow: 0 3px 0 var(--ring);
-  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease), filter 0.12s var(--ease);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--ring);
+  }
+
+  .btn.primary:hover {
+    box-shadow: 0 calc(var(--ledge) + 1px) 0 var(--brand-ledge);
+  }
 }
 
 .btn:active {
@@ -384,6 +410,12 @@ button {
   box-shadow: 0 0 0 1.5px var(--ring), 0 var(--ledge) 0 1.5px var(--ring);
 }
 
+.card.hero {
+  background:
+    radial-gradient(420px 220px at 100% 0%, color-mix(in oklab, var(--brand) 12%, transparent), transparent 70%),
+    var(--surface);
+}
+
 .card h2,
 .card h3 {
   margin: 0 0 12px;
@@ -410,6 +442,17 @@ button {
   font-size: clamp(22px, 6vw, 28px);
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+.eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--brand);
+  vertical-align: 1px;
 }
 
 .hero-sub {
@@ -490,6 +533,13 @@ button {
   padding: 10px 4px;
   border-radius: var(--r-control);
   background: var(--raised);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition: box-shadow 0.16s var(--ease), background-color 0.16s var(--ease);
+}
+
+.stat:first-child {
+  background: color-mix(in oklab, var(--brand) 12%, var(--raised));
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--brand) 32%, transparent);
 }
 
 .stat-value {
@@ -753,7 +803,13 @@ button {
   box-shadow: 0 3px 0 var(--key-ledge);
   touch-action: manipulation;
   user-select: none;
-  transition: transform 0.08s var(--ease), box-shadow 0.08s var(--ease);
+  transition: transform 0.08s var(--ease), box-shadow 0.08s var(--ease), filter 0.08s var(--ease);
+}
+
+@media (hover: hover) {
+  .key:not([data-mark]):hover {
+    filter: brightness(0.96);
+  }
 }
 
 .key:active {
