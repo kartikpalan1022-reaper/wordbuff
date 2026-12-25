@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wordbuff",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-11",
+  // The Worker runs first so every response carries the frame-ancestors header Community needs.
+  "assets": { "binding": "ASSETS", "run_worker_first": true },
+  // Freebuff Sites creates this database on deploy and injects APP_ORIGIN. Locally, `bun run dev`
+  // keeps it in .wrangler/.
+  "d1_databases": [{ "binding": "DB", "database_name": "wordbuff", "database_id": "00000000-0000-0000-0000-000000000000" }]
+}
