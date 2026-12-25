@@ -4,6 +4,8 @@ A daily five-letter word game. Everyone gets the same hidden word each UTC day a
 to find it. Built for Freebuff Community, where signed-in players play under their Freebuff
 handle.
 
+Live site: <https://wordbuff.vercel.app>
+
 ## How to play
 
 - Type a real five-letter word and press Enter. Each letter is marked:
@@ -33,18 +35,41 @@ bun install
 bun run dev        # site + Worker + a local D1 database on http://127.0.0.1:5401 (PORT=... to move it)
 bun run test       # marking, schedule, content, Worker, accounts and share tests
 bun run typecheck
-bun run build      # dist/client (site) and dist/wordbuff/index.js (Worker)
+bun run build      # dist/client (site), dist/wordbuff/index.js (Worker) and api/[...route].js (Vercel Function)
 ```
 
-No secrets are needed. Freebuff Sites creates the D1 database from `wrangler.jsonc` on deploy and
-sets `APP_ORIGIN`.
+Local dev needs no secrets. It uses the Cloudflare plugin with a local D1 database in `.wrangler/`.
+Freebuff Sites creates the D1 database from `wrangler.jsonc` on deploy and sets `APP_ORIGIN`.
+
+## Deploy on Vercel
+
+The live site runs on Vercel at <https://wordbuff.vercel.app>. The GitHub repository
+`kartikpalan1022-reaper/wordbuff` is connected to it, so every push to `main` deploys. To deploy
+by hand, run `vercel deploy --prod`.
+
+- **Build**: `vercel.json` sets install `bun install`, build `bun run build` and output
+  `dist/client`. The build also bundles `src/worker/vercel-entry.ts` into `api/[...route].js`, so
+  Vercel Functions serve every `/api/*` route with the same code as the Worker.
+- **Database**: Vercel has no D1, so the project uses a Turso Cloud database (SQLite) from the
+  Vercel Marketplace, named `wordbuff-db`. The connection adds the `TURSO_DATABASE_URL` and
+  `TURSO_AUTH_TOKEN` environment variables. `src/worker/d1-libsql.ts` wraps the libSQL client in
+  the same shape as D1, so the SQL is shared. Without those variables, `/api/health` reports
+  `"db":false` and the other API routes return 503.
+- **Origin**: the site trusts `APP_ORIGIN` when it is set, else the production URL from Vercel
+  (`VERCEL_PROJECT_PRODUCTION_URL`). Preview hosts that end in `.vercel.app` are trusted too.
+- **Player address**: for rate limits, the Vercel handler copies `x-forwarded-for` into
+  `CF-Connecting-IP`, which the Worker reads.
+- **Sign-in**: outside Freebuff Community, players get guest sessions. Freebuff sign-in works
+  only on a Freebuff Community host.
 
 ## How it works
 
-The Worker (`src/worker/`) holds the answers and the dictionary, decides which day it is, and
+The backend (`src/worker/`) holds the answers and the dictionary, decides which day it is, and
 marks every guess. The browser never sees an answer until that player has solved or failed the
-day, and never sees a future day: the Worker refuses them. `bun run build` fails if the answers
-ever end up in the browser bundle.
+day, and never sees a future day: the backend refuses them. `bun run build` fails if the answers
+ever end up in the browser bundle. The same code runs as a Cloudflare Worker with D1
+(`src/worker/index.ts`, `wrangler.jsonc`) or as a Vercel Function with Turso
+(`src/worker/vercel-entry.ts`).
 
 | Route | What it does |
 | --- | --- |
