@@ -49,7 +49,9 @@ by hand, run `vercel deploy --prod`.
 
 - **Build**: `vercel.json` sets install `bun install`, build `bun run build` and output
   `dist/client`. The build also bundles `src/worker/vercel-entry.ts` into `api/[...route].js`, so
-  Vercel Functions serve every `/api/*` route with the same code as the Worker.
+  Vercel Functions serve every `/api/*` route with the same code as the Worker. Commit that file
+  after you change backend code: Vercel only finds the function in the pushed files, not in files
+  made during the build.
 - **Database**: Vercel has no D1, so the project uses a Turso Cloud database (SQLite) from the
   Vercel Marketplace, named `wordbuff-db`. The connection adds the `TURSO_DATABASE_URL` and
   `TURSO_AUTH_TOKEN` environment variables. `src/worker/d1-libsql.ts` wraps the libSQL client in

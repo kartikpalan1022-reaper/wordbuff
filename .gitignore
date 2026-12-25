@@ -9,5 +9,3 @@ dist
 .dev.vars.*
 .DS_Store
 *.log
-# Built by `bun run build` for Vercel Functions.
-api/*.js
