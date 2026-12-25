@@ -166,8 +166,8 @@ button {
 }
 
 .row.reveal .tile {
-  animation: stamp 0.42s var(--ease) both;
-  animation-delay: calc(var(--i) * 160ms);
+  animation: stamp 0.32s var(--ease) both;
+  animation-delay: calc(var(--i) * 90ms);
 }
 
 @keyframes stamp {
@@ -189,8 +189,8 @@ button {
 }
 
 .row.reveal .tile[data-mark]::after {
-  animation: glyph 0.42s var(--ease) both;
-  animation-delay: calc(var(--i) * 160ms);
+  animation: glyph 0.32s var(--ease) both;
+  animation-delay: calc(var(--i) * 90ms);
 }
 
 @keyframes glyph {

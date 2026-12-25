@@ -74,6 +74,8 @@ let current: { game: Game; standings: Standings | null } | null = null
 let typed = ''
 let busy = false
 let revealing = false
+/** Enter pressed while the last row was still revealing: submit as soon as it settles. */
+let pendingEnter = false
 /** The Worker's clock minus this one, so countdowns follow the Worker. */
 let offset = 0
 let view: 'home' | 'play' = 'home'
@@ -327,6 +329,7 @@ async function openGame(day: number) {
     const over = game.status === 'won' || game.status === 'lost'
     current = { game, standings: over ? state : null }
     typed = ''
+    pendingEnter = false
     renderPlay()
     if (over) setTimeout(() => current && openResults(current.game, current.standings), 350)
   } catch (error) {
@@ -413,6 +416,19 @@ function drawGrid(reveal = -1) {
   replace(grid, ...rows)
 }
 
+/** Updates only the current row, so typing stays live while the last row reveals. */
+function drawTyped() {
+  const row = byId('current-row')
+  if (!row) return
+  Array.from(row.children).forEach((cell, i) => {
+    const el = cell as HTMLElement
+    const letter = typed[i] ?? ''
+    el.textContent = letter
+    if (letter) el.dataset.state = 'typed'
+    else delete el.dataset.state
+  })
+}
+
 function drawKeys() {
   if (!current) return
   const states = letterStates(current.game.rows)
@@ -438,10 +454,23 @@ function shakeRow() {
 }
 
 function press(key: string) {
-  if (!current || view !== 'play' || busy || revealing || sheet.open) return
+  if (!current || view !== 'play' || sheet.open) return
+  // A request is in flight (not the reveal): ignore input until it answers.
+  if (busy && !revealing) return
   const over = current.game.status === 'won' || current.game.status === 'lost'
   if (over) return
-  if (key === 'enter') return void submit()
+  if (key === 'enter') {
+    if (revealing) {
+      // The reveal is only visual: keep the press and submit when it ends.
+      if (typed.length === WORD_LENGTH) pendingEnter = true
+      else {
+        shakeRow()
+        toast('Not enough letters')
+      }
+      return
+    }
+    return void submit()
+  }
   if (key === 'back') {
     typed = typed.slice(0, -1)
   } else if (/^[a-z]$/.test(key) && typed.length < WORD_LENGTH) {
@@ -449,8 +478,16 @@ function press(key: string) {
   } else {
     return
   }
-  drawGrid()
-  if (key !== 'back') byId('current-row')?.children[typed.length - 1]?.classList.add('pop')
+  if (revealing) drawTyped()
+  else drawGrid()
+  if (key !== 'back') {
+    const cell = byId('current-row')?.children[typed.length - 1] as HTMLElement | undefined
+    if (cell) {
+      cell.classList.remove('pop')
+      void cell.offsetWidth
+      cell.classList.add('pop')
+    }
+  }
 }
 
 async function submit() {
@@ -470,7 +507,7 @@ async function submit() {
     typed = ''
     revealing = true
     drawGrid(res.game.rows.length - 1)
-    const settle = reducedMotion() ? 0 : 160 * (WORD_LENGTH - 1) + 420
+    const settle = reducedMotion() ? 0 : 90 * (WORD_LENGTH - 1) + 320
     await new Promise((resolve) => setTimeout(resolve, settle))
     revealing = false
     drawKeys()
@@ -502,6 +539,10 @@ async function submit() {
   } finally {
     busy = false
     revealing = false
+    const queued = pendingEnter
+    pendingEnter = false
+    const over = !current || current.game.status === 'won' || current.game.status === 'lost'
+    if (queued && !over && typed.length === WORD_LENGTH) void submit()
   }
 }
 
@@ -512,6 +553,7 @@ async function openGameFresh(day: number) {
     const over = state.game.status === 'won' || state.game.status === 'lost'
     current = { game: state.game, standings: over ? state : null }
     typed = ''
+    pendingEnter = false
     renderPlay()
   } catch (error) {
     problem(error)
@@ -522,6 +564,7 @@ function goHome() {
   if (sheet.open) sheet.close()
   current = null
   typed = ''
+  pendingEnter = false
   renderHome()
   void loadToday()
 }
@@ -530,7 +573,7 @@ document.addEventListener('keydown', (event) => {
   if (view !== 'play' || sheet.open || event.metaKey || event.ctrlKey || event.altKey) return
   if (event.key === 'Enter') {
     event.preventDefault()
-    press('enter')
+    if (!event.repeat) press('enter')
   } else if (event.key === 'Backspace') {
     event.preventDefault()
     press('back')
